@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: l2c-ingress
+  namespace: mongols-app
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: l2c.mongols.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: l2c-service
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - l2c.mongols.app
+      secretName: l2c-mongols-app-tls

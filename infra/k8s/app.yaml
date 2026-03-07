@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: l2c
+  namespace: mongols-app
+  labels:
+    app: l2c
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: l2c
+  template:
+    metadata:
+      labels:
+        app: l2c
+    spec:
+      containers:
+        - name: l2c
+          image: registry.digitalocean.com/mongols-app/l2c:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: DATA_DIR
+              value: "/app/data"
+          resources:
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: l2c-service
+  namespace: mongols-app
+  labels:
+    app: l2c
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+      name: http
+  selector:
+    app: l2c
