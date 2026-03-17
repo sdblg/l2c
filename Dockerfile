@@ -12,6 +12,7 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /app
 COPY --from=builder /app/l2c-api .
 COPY --from=builder /app/data ./data
+COPY --from=builder /app/data ./data-seed
 EXPOSE 8080
 ENV PORT=8080
 ENV DATA_DIR=./data

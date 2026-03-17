@@ -1,0 +1,7 @@
+# Temporary corpus: latin<TAB>cyrillic (one per line).
+# Words that appear >5 times in unrecognized_words.txt and are listed here
+# get appended to raw_corpus.txt by the background worker, then prepare_data.py
+# is run and the model is reloaded.
+# Example:
+# test	тест
+# shalgaya	шалгая

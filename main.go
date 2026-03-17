@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -12,10 +15,38 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/sdblg/l2c/internal/converter"
+	"golang.org/x/time/rate"
 )
 
 const defaultPort = "8080"
 const defaultDataDir = "./data"
+
+var (
+	ipLimiters   = make(map[string]*rate.Limiter)
+	ipLimitersMu sync.Mutex
+)
+
+func getLimiter(ip string) *rate.Limiter {
+	ipLimitersMu.Lock()
+	defer ipLimitersMu.Unlock()
+	if lim, ok := ipLimiters[ip]; ok {
+		return lim
+	}
+	lim := rate.NewLimiter(5, 10) // 5 req/s, burst 10
+	ipLimiters[ip] = lim
+	return lim
+}
+
+func rateLimitMiddleware(c *fiber.Ctx) error {
+	ip := c.IP()
+	lim := getLimiter(ip)
+	if !lim.Allow() {
+		return c.Status(http.StatusTooManyRequests).JSON(fiber.Map{
+			"error": "Too many requests. Please slow down.",
+		})
+	}
+	return c.Next()
+}
 
 func main() {
 	dataDir := os.Getenv("DATA_DIR")
@@ -27,6 +58,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to create converter engine: %v", err)
 	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	engine.StartBackgroundWorker(ctx)
 
 	app := fiber.New(fiber.Config{
 		ReadTimeout:  10 * time.Second,
@@ -43,7 +78,7 @@ func main() {
 	}))
 
 	app.Get("/health", healthHandler)
-	app.Post("/v1/convert", convertHandler(engine))
+	app.Post("/v1/convert", rateLimitMiddleware, convertHandler(engine))
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -61,6 +96,7 @@ func main() {
 	}()
 
 	<-shutdownCh
+	cancel()
 	log.Println("shutting down gracefully...")
 
 	if err := app.Shutdown(); err != nil {

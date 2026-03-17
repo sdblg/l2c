@@ -1,0 +1,23 @@
+# Latin	Suggested Cyrillic — review and add to raw_corpus.txt
+za	за
+bn	бн
+shalgaya	шалгая
+daa	даа
+baiz	баиз
+test	тэст
+bichdeg	бичдэг
+medee	мэдээ
+bnu	бну
+saihandaa	саихандаа
+uuriintuya	уурийнтуя
+harmagts	хармагц
+peeh	пээх
+aldaagui	алдаагуи
+geju	гэжу
+aimaar	аимаар
+honinii	хониний
+tanidag	танидаг
+noir	ноир
+huritsmaar	хурицмаар
+uhehne	ухэхнэ
+uhehnee	ухэхнээ

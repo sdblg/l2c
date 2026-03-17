@@ -6,7 +6,7 @@ metadata:
   labels:
     app: l2c
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: l2c
@@ -15,6 +15,15 @@ spec:
       labels:
         app: l2c
     spec:
+      imagePullSecrets:
+        - name: registry-mongols-app
+      initContainers:
+        - name: seed-data
+          image: registry.digitalocean.com/mongols-app/l2c:latest
+          command: ["/bin/sh", "-c", "if [ ! -f /app/data/bigram_data.csv ]; then cp -a /app/data-seed/. /app/data/; fi"]
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
       containers:
         - name: l2c
           image: registry.digitalocean.com/mongols-app/l2c:latest
@@ -25,10 +34,29 @@ spec:
               value: "8080"
             - name: DATA_DIR
               value: "/app/data"
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
           resources:
             limits:
               cpu: 100m
               memory: 128Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: l2c-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: l2c-data
+  namespace: mongols-app
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
 ---
 apiVersion: v1
 kind: Service

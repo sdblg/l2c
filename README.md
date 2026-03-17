@@ -127,7 +127,7 @@ make k8s-apply
 make k8s-delete
 ```
 
-Ensure the image `registry.digitalocean.com/mongols-app/l2c:latest` is available to the cluster (e.g. `make docker-push` after `docker login registry.digitalocean.com`).
+Ensure the image is pushed (`make docker-push` after `docker login registry.digitalocean.com`). If the pod shows **Init:ErrImagePull**, create an image pull secret: `kubectl create secret docker-registry registry-digitalocean --docker-server=registry.digitalocean.com --docker-username=<DO_TOKEN> --docker-password=<DO_TOKEN> -n mongols-app`
 
 ## Project layout
 

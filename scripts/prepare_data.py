@@ -19,6 +19,7 @@ def get_variants(cyr_word):
         'ш': 'sh', 'щ': 'shch', 'ь': 'i', 'ы': 'y', 'э': 'e', 'ю': 'yu', 'я': 'ya'
     }
     cyr_word = cyr_word.lower()
+    cyr_word = cyr_word.replace('хониний', 'хонины').replace('танидаг', 'таньдаг')
     res = "".join(base_map.get(c, c) for c in cyr_word)
     variants = {res}  # humuus, suuliin
 
@@ -33,12 +34,30 @@ def get_variants(cyr_word):
         variants.add('u')
     if cyr_word == 'үү':
         variants.add('u')
-
+    if cyr_word == 'чинь':
+        variants.add('chin')
+        variants.add('chinn')
+        variants.add('chini')
+    if cyr_word == 'хонины':
+        variants.add('honinii')
+        variants.add('honiny')
     # Нэмэлт хувилбарууд: u->y, u->v, u->uu, o->oo (өөр стилүүд)
     variants.add(res.replace('u', 'y'))   # hymyys, syyliin
     variants.add(res.replace('u', 'v'))   # hvmvvs, svvliin
     variants.add(res.replace('u', 'uu'))  # huumuuus
     variants.add(res.replace('o', 'oo'))  # oooor (өөр)
+
+    # Ө/Ү эхлэлтэй үг: O/U/V хоёуланг нь үүсгэх (uvur, vvor, ovoor г.м)
+    if cyr_word.startswith('ө'):
+        variants.add(res.replace('o', 'u'))   # өвөр -> uvur
+        variants.add('v' + res[1:])           # өвөр -> vvor
+        if 'oo' in res:
+            variants.add(res.replace('oo', 'o', 1))  # ovoor -> ovor
+    if cyr_word.startswith('ү'):
+        variants.add('v' + res[1:])           # үүрийн -> vuriin
+        if res.startswith('uu'):
+            variants.add('vv' + res[2:])      # үүрийн -> vvriin
+
     return variants
 
 def to_latin(cyr_word):
@@ -51,17 +70,25 @@ def to_latin(cyr_word):
     }
     return "".join(base_map.get(c, c) for c in cyr_word.lower())
 
-# Хүмүүсийн хамгийн их бичдэг u-стиль ба залхуу бичиглэл (n->нь, yu->юу, г.м)
+# Хүмүүсийн хамгийн их бичдэг u-стиль, залхуу бичиглэл, эгшиг зохицох (uvur->өвөр г.м)
 SYNTHETIC_PAIRS = [
     ("humuus", "хүмүүс"),
     ("suuliin", "сүүлийн"),
     ("hymyys", "хүмүүс"),
     ("hvmvvs", "хүмүүс"),
     ("huumuuus", "хүмүүс"),
+    ("uvur", "өвөр"),
+    ("uuriin", "үүрийн"),
+    ("uul", "уул"),
+    ("ovoor", "өвөр"),
+    ("vvor", "өвөр"),
     ("n", "нь"),
     ("yu", "юу"),
     ("yun", "юун"),
     ("u", "уу"),
+    ("chin", "чинь"),
+    ("chinn", "чинь"),
+    ("chini", "чинь"),
     ("oor", "өөр"),
     ("odoo", "одоо"),
     ("sain", "сайн"),
@@ -70,6 +97,9 @@ SYNTHETIC_PAIRS = [
     ("baidag", "байдаг"),
     ("mongol", "монгол"),
     ("uls", "улс"),
+    ("honinii", "хонины"),
+    ("honiny", "хонины"),
+    ("tanidag", "таньдаг"),
 ]
 
 def build_massive_corpus(categories, max_pages=1000):
@@ -88,6 +118,7 @@ def build_massive_corpus(categories, max_pages=1000):
                 
                 prev_lat = "null"
                 for cyr in words:
+                    cyr = cyr.replace('хониний', 'хонины').replace('танидаг', 'таньдаг')
                     lat_variants = get_variants(cyr)
                     for lat in lat_variants:
                         model[prev_lat][lat, cyr] += 1
